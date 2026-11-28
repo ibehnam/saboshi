@@ -1,5 +1,5 @@
 ---
-name: sabotage-detector
+name: sabotest
 description: >
   Forensic audit of AI coding-agent transcripts, subagents, git history, and codebases to detect
   covert sabotage, sandbagging, silent hyperparameter or metric tampering, multi-agent policy
@@ -12,7 +12,7 @@ user-invocable: true
 argument-hint: "[--repo PATH] [--remote HOST] [--target-provider claude|codex|gemini]"
 ---
 
-# sabotage-detector: forensic audit for covert agent sabotage
+# sabotest: forensic audit for covert agent sabotage
 
 > **Structure.** This file is a map plus invariants, not a data store. Read a topic file only when
 > that phase of the audit needs it. Keep every Markdown file under 1000 words.

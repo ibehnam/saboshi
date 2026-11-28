@@ -1,4 +1,4 @@
-"""Unit tests for sabotage-detector's forensic triage scanner."""
+"""Unit tests for sabotest's forensic triage scanner."""
 
 from __future__ import annotations
 

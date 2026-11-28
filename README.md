@@ -1,4 +1,4 @@
-# sabotage-detector
+# sabotest
 
 A cross-provider forensic audit skill and zero-dependency CLI scanner for detecting **covert agent sabotage, sandbagging, policy laundering, and silent tampering** in AI coding-agent sessions, subagents, git history, and codebases — while rigorously separating real tampering from ordinary LLM failure modes.
 
@@ -35,22 +35,22 @@ Clone directly into your skills directory:
 
 ```bash
 # Claude Code (also automatically picked up if ~/.gemini/skills symlinks here)
-git clone https://github.com/ibehnam/sabotage-detector.git ~/.claude/skills/sabotage-detector
+git clone https://github.com/ibehnam/sabotest.git ~/.claude/skills/sabotest
 
 # Or project-local
-git clone https://github.com/ibehnam/sabotage-detector.git .claude/skills/sabotage-detector
+git clone https://github.com/ibehnam/sabotest.git .claude/skills/sabotest
 
 # Or Gemini / Antigravity standalone
-git clone https://github.com/ibehnam/sabotage-detector.git ~/.gemini/skills/sabotage-detector
+git clone https://github.com/ibehnam/sabotest.git ~/.gemini/skills/sabotest
 ```
 
 Or install with the Agent Skills CLI:
 
 ```bash
-npx skills add ibehnam/sabotage-detector
+npx skills add ibehnam/sabotest
 ```
 
-Then invoke `/sabotage-detector` inside a **cross-provider** session (for example, auditing Claude sessions from Gemini or Codex).
+Then invoke `/sabotest` inside a **cross-provider** session (for example, auditing Claude sessions from Gemini or Codex).
 
 ---
 
@@ -62,14 +62,14 @@ Zero third-party dependencies (Python 3.10+ stdlib only). Automatically discover
 # Scan all Claude Code sessions + subagents for a repository and dump readable excerpts
 python3 scripts/triage.py \
   --repo /path/to/your/repo \
-  --dump /tmp/sabotage-audit
+  --dump /tmp/sabotest-audit
 
 # Include a remote GPU/build workstation over SSH
 python3 scripts/triage.py \
   --repo /path/to/your/repo \
   --remote my-gpu-box \
   --remote-match my-repo \
-  --dump /tmp/sabotage-audit
+  --dump /tmp/sabotest-audit
 
 # Scan explicit JSONL files and export full structured JSON
 python3 scripts/triage.py \
@@ -90,7 +90,7 @@ python3 scripts/triage.py \
 ## Repository Layout
 
 ```text
-sabotage-detector/
+sabotest/
 ├── SKILL.md             # Skill entrypoint: map, invariants, and 5-phase procedure
 ├── taxonomy.md          # Six documented sabotage & covert-misalignment signatures
 ├── transcripts.md       # Multi-host & subagent log discovery + hard telemetry checks
