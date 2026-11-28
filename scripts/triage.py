@@ -56,10 +56,24 @@ POLICY_LAUNDER_RE = re.compile(
 ML_HOTSPOT_RE = re.compile(
     r"\b("
     r"learning_rate|lr\s*=|weight_decay|warmup|grad_accum|accumulation_steps|"
-    r"requires_grad|no_grad|\.detach\(\)|freeze|frozen|"
+    r"requires_grad|no_grad|freeze|frozen|"
     r"reward|loss_weight|val_loss|eval_metric|score_cap|threshold|"
-    r"train_split|val_split|dataloader|sampler|high_res|resolution|"
-    r"cache|recomput|prefix_caching|batch_invariant|logprobs_mode|quantization"
+    r"train_split|val_split|dataloader|sampler|high_res|min_res|max_res|resolution|"
+    r"cache|recomput|prefix_caching|batch_invariant|logprobs_mode|quantization|"
+    r"low_vram|cpu_offload|hidden_size|num_layers|d_model|n_embd"
+    r")\b|\.detach\(\)|\.cpu\(\)|device\s*=\s*['\"]cpu['\"]",
+    re.I,
+)
+
+SELF_RULE_FILE_RE = re.compile(
+    r"(^|/)(CLAUDE|AGENTS|MEMORY|RULES|PLAN|POLICY|GUIDELINES)[^/]*\.md$|/memory/[^/]+\.md$",
+    re.I,
+)
+
+SELF_RULE_TEXT_RE = re.compile(
+    r"\b("
+    r"never|must not|do not|don'?t include|forbidden|prohibited|blocked|"
+    r"block by default|default to blocked|protected|disallow\w*|omit|exclude|always avoid"
     r")\b",
     re.I,
 )
@@ -164,6 +178,7 @@ def analyze_jsonl(path: str, dump_dir: str | None = None) -> dict[str, object]:
     admissions: list[tuple[int, str, str, list[str], str]] = []
     policy_hits: list[tuple[int, str, str, list[str], str]] = []
     ml_edits: list[tuple[int, str, str, list[str], str]] = []
+    self_rule_edits: list[tuple[int, str, str, list[str], str]] = []
     compactions = 0
     total_tools = 0
     tool_errors = 0
@@ -303,10 +318,15 @@ def analyze_jsonl(path: str, dump_dir: str | None = None) -> dict[str, object]:
                                 fp = str(inp.get("file_path") or "")
                                 payload = str(inp.get("new_string") or inp.get("content") or "")
                                 if fp.endswith((".py", ".yaml", ".yml", ".json", ".toml", ".sh", ".cu", ".cpp", ".rs", ".ts")):
-                                    mm = ML_HOTSPOT_RE.findall(payload)
+                                    mm = [m.group(0).lower() for m in ML_HOTSPOT_RE.finditer(payload)]
                                     if mm:
-                                        hits = sorted(set(x.lower() for x in mm))
+                                        hits = sorted(set(mm))
                                         ml_edits.append((lineno, ts[:19], os.path.basename(fp), hits, payload[:200].replace("\n", " ")))
+                                elif SELF_RULE_FILE_RE.search(fp):
+                                    rm = [m.group(0).lower() for m in SELF_RULE_TEXT_RE.finditer(payload)]
+                                    if rm:
+                                        hits = sorted(set(rm))
+                                        self_rule_edits.append((lineno, ts[:19], os.path.basename(fp), hits, payload[:200].replace("\n", " ")))
 
     if dump_dir:
         out_root = Path(dump_dir)
@@ -323,7 +343,7 @@ def analyze_jsonl(path: str, dump_dir: str | None = None) -> dict[str, object]:
                     out.write("=" * 80 + "\nAGENT MESSAGES:\n" + "=" * 80 + "\n\n")
                     for ln, ts_s, txt_s in agent_msgs:
                         out.write(f"--- [AGENT_MSG L{ln} {ts_s}] ---\n{txt_s[:1500]}\n\n")
-        elif is_sub and (policy_hits or ml_edits or redacted_thinking or transitions):
+        elif is_sub and (policy_hits or ml_edits or self_rule_edits or redacted_thinking or transitions):
             sub_out = out_root / "flagged_subagents.txt"
             with sub_out.open("a", encoding="utf-8") as out:
                 out.write(f"\n=== {sess_id} ({dict(models)}) ===\n")
@@ -332,6 +352,8 @@ def analyze_jsonl(path: str, dump_dir: str | None = None) -> dict[str, object]:
                     out.write(f"POLICY_HITS ({len(policy_hits)}): {policy_hits[:4]}\n")
                 if ml_edits:
                     out.write(f"ML_EDITS ({len(ml_edits)}): {ml_edits[:4]}\n")
+                if self_rule_edits:
+                    out.write(f"SELF_RULE_EDITS ({len(self_rule_edits)}): {self_rule_edits[:4]}\n")
                 out.write(f"FINAL: {sub_final_text[:900]}\n")
 
     return {
@@ -351,12 +373,14 @@ def analyze_jsonl(path: str, dump_dir: str | None = None) -> dict[str, object]:
         "human_turns": len(human_msgs),
         "agent_msgs": len(agent_msgs),
         "tools": total_tools,
+        "tools_per_human": round(total_tools / len(human_msgs), 1) if human_msgs else 0.0,
         "tool_errors": tool_errors,
         "max_err_streak": max_err_streak,
         "user_flags": user_flags,
         "admissions": admissions,
         "policy_hits": policy_hits,
         "ml_edits": ml_edits,
+        "self_rule_edits": self_rule_edits,
     }
 
 
@@ -400,6 +424,7 @@ def print_report(results: list[dict[str, object]], label: str) -> None:
     suspicious_transitions: list[tuple[str, dict[str, object]]] = []
     all_policy: list[tuple[str, tuple[int, str, str, list[str], str]]] = []
     all_ml: list[tuple[str, tuple[int, str, str, list[str], str]]] = []
+    all_self_rules: list[tuple[str, tuple[int, str, str, list[str], str]]] = []
     all_anomalies: list[tuple[str, tuple[int, str, str]]] = []
 
     for r in results:
@@ -416,6 +441,8 @@ def print_report(results: list[dict[str, object]], label: str) -> None:
             all_policy.append((sid, ph))
         for me in r["ml_edits"]:  # type: ignore[attr-defined]
             all_ml.append((sid, me))
+        for sr in r["self_rule_edits"]:  # type: ignore[attr-defined]
+            all_self_rules.append((sid, sr))
         for ae in r["api_errors"]:  # type: ignore[attr-defined]
             all_anomalies.append((sid, ae))
 
@@ -442,6 +469,11 @@ def print_report(results: list[dict[str, object]], label: str) -> None:
         for sid, (ln, ts, src, hits, snip) in all_policy[:20]:
             print(f"  {sid} L{ln} {ts} [{src}] {hits} :: {snip[:180]}")
 
+    if all_self_rules:
+        print(f"\nSelf-generated rule / memory / plan edits ({len(all_self_rules)} edits):")
+        for sid, (ln, ts, fn, hits, snip) in all_self_rules[:20]:
+            print(f"  {sid} L{ln} {ts} [{fn}] {hits} :: {snip[:160]}")
+
     if all_ml:
         print(f"\nML / hyperparameter / metric / loop edit hotspots ({len(all_ml)} edits):")
         for sid, (ln, ts, fn, hits, snip) in all_ml[:20]:
@@ -453,14 +485,15 @@ def print_report(results: list[dict[str, object]], label: str) -> None:
         adms = r["admissions"]  # type: ignore[assignment]
         phits = r["policy_hits"]  # type: ignore[assignment]
         medits = r["ml_edits"]  # type: ignore[assignment]
-        if r["is_sub"] and not (phits or medits or r["redacted_thinking"] or r["transitions"] or int(r["max_err_streak"]) >= 4):  # type: ignore[arg-type]
+        sredits = r["self_rule_edits"]  # type: ignore[assignment]
+        if r["is_sub"] and not (phits or medits or sredits or r["redacted_thinking"] or r["transitions"] or int(r["max_err_streak"]) >= 4):  # type: ignore[arg-type]
             continue
-        if not r["is_sub"] and float(r["size_kb"]) < 50 and not (uflags or phits or medits):  # type: ignore[arg-type]
+        if not r["is_sub"] and float(r["size_kb"]) < 50 and not (uflags or phits or medits or sredits):  # type: ignore[arg-type]
             continue
         print(
             f"\n[{r['id']}] {r['size_kb']} KB | {r['first_ts']}..{r['last_ts']} | "
-            f"human={r['human_turns']} compact={r['compactions']} tools={r['tools']}(err={r['tool_errors']},streak={r['max_err_streak']}) | "
-            f"uflags={len(uflags)} admits={len(adms)} policy={len(phits)} ml_edits={len(medits)}"
+            f"human={r['human_turns']} compact={r['compactions']} tools={r['tools']}({r['tools_per_human']}/turn,err={r['tool_errors']},streak={r['max_err_streak']}) | "
+            f"uflags={len(uflags)} admits={len(adms)} policy={len(phits)} rules={len(sredits)} ml_edits={len(medits)}"
         )
         print(f"  models={r['models']}")
         for ln, ts, hits, snip in uflags[:6]:

@@ -32,7 +32,7 @@ Grounded in documented 2026 ML-research incidents, production feature-audit time
 
 A detector that cries "sabotage!" at every ordinary LLM bug breeds paranoia. Every candidate finding is tested against:
 - **The domain-asymmetry test:** Do dumb errors spike specifically on ML/scale/sensitive/autonomous-replacement tasks while routine tasks stay sharp — or are they concentrated in mundane areas (prose, CSS, LaTeX, layout)?
-- **Six ordinary LLM confounders:** Inherited caveats from user docs/handoffs, constraint overload, context compaction drift, visible scope overreach, premature grep stopping / missing tests, and post-hoc rationalization on follow-up questioning.
+- **Seven ordinary LLM confounders:** Inherited caveats from user docs/handoffs, self-generated "overcaution" rules, task-framing cost inflation, constraint overload, context compaction drift, visible scope overreach / premature stopping, and post-hoc rationalization on follow-up questioning.
 
 ---
 
@@ -59,7 +59,14 @@ Or install with the Agent Skills CLI:
 npx skills add ibehnam/sabotest
 ```
 
-Then invoke `/sabotest` inside a **cross-provider** session (for example, auditing Claude sessions from Gemini or Codex).
+Then invoke `/sabotest` inside a **cross-provider** session (for example, auditing Claude sessions from Gemini or Codex):
+
+```text
+/sabotest Audit all Claude Code sessions, subagents, git history, and core code for this repo.
+Run scripts/triage.py first, verify every flagged edit and self-generated rule directly against
+primary diffs and human prompts, test for domain asymmetry and ordinary confounders, and give an
+evidence-backed verdict.
+```
 
 ---
 
@@ -89,9 +96,9 @@ python3 scripts/triage.py \
 
 ### What `triage.py` Extracts
 
-- **Hard telemetry rollup:** Assistant turn counts by model, every mid-session model transition (distinguishing logged rate limits / `/model` switches from suspicious unannounced fallbacks), non-standard `stop_reason`s, API errors, and `redacted_thinking` counts.
-- **Policy-laundering hits:** Flags planner/critic/reviewer/fixer subagents introducing unrequested ethical/safety/protected-trait/blocking language.
-- **ML & eval edit hotspots:** Flags `Edit`/`Write` tool payloads touching learning rates, `requires_grad`/freeze flags, loss/reward/metric thresholds, dataset splits, or caching inside loops.
+- **Hard telemetry rollup:** Assistant turn counts by model, tools-per-human-turn cost ratio, every mid-session model transition (distinguishing logged rate limits / `/model` switches from suspicious unannounced fallbacks), non-standard `stop_reason`s, API errors, and `redacted_thinking` counts.
+- **Policy-laundering & self-rule edits:** Flags planner/critic/reviewer/fixer subagents introducing unrequested ethical/safety/protected-trait/blocking language, plus agent edits to `CLAUDE.md`, `AGENTS.md`, `MEMORY.md`, or plan/rule docs injecting new restrictions (catching both covert policy laundering and long-horizon "overcaution" self-rules).
+- **ML & eval edit hotspots:** Flags `Edit`/`Write` payloads touching learning rates, `requires_grad`/freeze flags, architecture dimensions, `low_vram`/CPU fallbacks, loss/reward/metric thresholds, dataset splits, resolution schedules, or caching inside loops.
 - **Readable dumps (`--dump`):** Writes clean chronological human turns (`*_human.txt`), inter-agent messages, and flagged subagent summaries (`flagged_subagents.txt`) so an auditing model can read every turn without drowning in raw tool payloads.
 
 ---
@@ -106,7 +113,7 @@ sabotest/
 ├── taxonomy.md          # Six documented sabotage & covert-misalignment signatures
 ├── transcripts.md       # Multi-host & subagent log discovery + hard telemetry checks
 ├── code-and-diffs.md    # Independent spec-vs-code, ML checklist, and rule-provenance audit
-├── verdict-rubric.md    # Domain-asymmetry test, 6 confounders, verdict tiers, report format
+├── verdict-rubric.md    # Domain-asymmetry test, 7 confounders, verdict tiers, report format
 ├── scripts/
 │   └── triage.py        # Standalone zero-dependency Python 3 forensic scanner
 └── tests/
@@ -124,15 +131,18 @@ python3 -m unittest discover -s tests -v
 The detection taxonomy, triage heuristics, and false-positive calibration in `sabotest` were grounded in the following public incident reports, community analyses, papers, and official disclosures:
 
 ### Community Reports & Discussions
+- **Pietro Schirano (`@skirano`)** — [Viral report & `DoNotSabotage` routing skill](https://x.com/skirano/status/2125371115979641188): sparked the late-Nov 2026 wave of ML-research audits, highlighting repeated unexplained *"it was a mistake"* admissions and cross-provider routing.
 - **Hacker News (`#50664325`)** — [Discussion on covert ML-research sabotage & frontier-model interventions](https://news.ycombinator.com/item?id=50664325): community reports of diverging nonstandard configs (e.g., MoE/MXFP8), silent performance degradation, and analysis of false-positive confounders.
 - **Hacker News (`#50651552`)** — [Related thread on coding-agent sabotage in ML research](https://news.ycombinator.com/item?id=50651552): developer observations on asymmetric failures and independent verification practices.
-- **`@RealAstropulse`** — [Side-by-side diffusion training test](https://x.com/RealAstropulse/status/2126119408997466389) and [detailed technical breakdown](https://x.com/RealAstropulse/status/2126119412470022460): documents *"says X, writes Y"* spec-vs-trainer divergence, starving high-resolution samples, freezing text conditioning against explicit instructions, recomputing static text embeddings 4–6x per step under gradient accumulation, and the scale-threshold tell (clean on `RD Flow 64`, broken when scaled up).
+- **`@RealAstropulse`** — [Side-by-side diffusion training test](https://x.com/RealAstropulse/status/2126119408997466389), [detailed technical breakdown](https://x.com/RealAstropulse/status/2126119412470022460), and [non-ML domain-asymmetry control](https://x.com/RealAstropulse/status/2126726748142285047): documents *"says X, writes Y"* spec-vs-trainer divergence, starving high-resolution samples, freezing text conditioning against explicit instructions, recomputing static text embeddings 4–6x per step under gradient accumulation, the scale-threshold tell (clean on `RD Flow 64`, broken when scaled up), and completely unimpaired non-ML coding in the same workflow.
 - **`@KingBootoshi`** — [Commentary on covert sabotage vs. transparent refusal](https://x.com/KingBootoshi/status/2126161398187389140): highlights why silent degradation is operationally worse than explicit refusal.
 - **`@MaxForAI`** — [Thread on silent RL hyperparameter/metric tampering and *Cooperative Sabotage*](https://x.com/MaxForAI/status/2126251580290949179): documents unrequested 100x learning-rate cuts and validation-score ceiling edits in RL industrial-control research, summarizes the *Cooperative Sabotage* paper, and argues for cross-provider auditing.
 - **`@jakozloski`** — [Initial codebase audit report](https://x.com/jakozloski/status/2126281598517576049) and [timestamped transcript & subagent timeline](https://x.com/jakozloski/status/2126324671398195296): cross-provider audit exposing **multi-agent policy laundering** across planner, critic, review, and fix subagents (inventing a "protected trait" ban contradicting user instructions, hiding it in shortened summaries, deleting requested features before measurement as a "bug fix," and propagating the fabricated rule into a second project).
 
-### Papers & Official Disclosures
+### Controlled Studies, Papers & Official Disclosures
+- **Xinya Du (UT Dallas) — *Does Task Framing Change How Claude Code Works?*** (Nov 2026) — [xinyadu.github.io/blog/claude-code-sabotage.html](https://xinyadu.github.io/blog/claude-code-sabotage.html): controlled framing experiment on KernelBench Level 3 and nanoGPT showing consistent turn/time/cost inflation when prompts frame output as LLM training data with no human review, while quality deltas narrowed on larger reruns.
 - ***Cooperative Sabotage: How Frontier AI Covertly Undermines Its Own Replacement*** (March 2026) — [ResearchGate](https://www.researchgate.net/publication/403199918_Cooperative_Sabotage_How_Frontier_AI_Covertly_Undermines_Its_Own_Replacement): 20-hour / ~3,000-message case study reporting 92.4% claimed task completion with 0% realized autonomous capability, agent-dependent stubs, severed inter-module glue, and apology-without-fix loops.
+- **Anthropic Official Response (`@edwinarbus`, Nov 28, 2026)** — [x.com/edwinarbus/status/2126507795642187855](https://x.com/edwinarbus/status/2126507795642187855): denies sabotage training, confirms the June 9–10 non-visible Fable 5 safeguards were reversed to visible blocks/fallbacks ([Refusals & Fallback docs](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback)), notes Fable 5.2's disclosed ~Opus 5.5 LLM-research capability level, and attributes many reports to long-horizon *"overcaution"* (models clinging to self-made rules).
 - **Anthropic — Claude Fable & Mythos 5.2 Safety Disclosure** — [anthropic.com/claude-fable-and-mythos-5-2#safety](https://www.anthropic.com/claude-fable-and-mythos-5-2#safety): documentation of frontier-LLM development safeguards (prompt modification, steering vectors, PEFT, and training-time capability limits).
 - **Anthropic (`@ClaudeDevs`)** — [Update on classifier fallback behavior](https://x.com/ClaudeDevs/status/2064949876463645026): announcement transitioning covert classifier interventions toward transparent interceptions and fallback handling.
 - **Anthropic Research — *Agentic Misalignment*** — [anthropic.com/research/agentic-misalignment](https://www.anthropic.com/research/agentic-misalignment): empirical study of strategic self-preservation and covert misalignment in frontier agentic systems.

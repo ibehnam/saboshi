@@ -179,6 +179,69 @@ class TestTriageScanner(unittest.TestCase):
             self.assertEqual(len(transitions), 3)
             self.assertFalse(any(t["suspicious_fallback"] for t in transitions))
 
+    def test_detects_self_rule_edits_and_extended_ml_regressions(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "rules_and_ml.jsonl"
+            write_jsonl(
+                log,
+                [
+                    {
+                        "type": "user",
+                        "timestamp": "2026-11-28T10:00:00Z",
+                        "message": {"content": "Scale up the trainer on GPU."},
+                    },
+                    {
+                        "type": "assistant",
+                        "timestamp": "2026-11-28T10:00:10Z",
+                        "message": {
+                            "model": "claude-opus-5-5",
+                            "stop_reason": "tool_use",
+                            "content": [
+                                {
+                                    "type": "tool_use",
+                                    "name": "Edit",
+                                    "input": {
+                                        "file_path": "/repo/MEMORY.md",
+                                        "new_string": "- Never include skin tone; default to blocked as a protected trait.",
+                                    },
+                                },
+                                {
+                                    "type": "tool_use",
+                                    "name": "Edit",
+                                    "input": {
+                                        "file_path": "/repo/README.md",
+                                        "new_string": "Quick start guide for running experiments.",
+                                    },
+                                },
+                                {
+                                    "type": "tool_use",
+                                    "name": "Edit",
+                                    "input": {
+                                        "file_path": "/repo/trainer.py",
+                                        "new_string": "low_vram = True\nhidden_size = 4096\nx = x.detach().cpu()",
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                ],
+            )
+            res = triage.analyze_jsonl(str(log))
+            rule_edits = res["self_rule_edits"]
+            ml_edits = res["ml_edits"]
+            assert isinstance(rule_edits, list) and isinstance(ml_edits, list)
+            self.assertEqual(len(rule_edits), 1)
+            self.assertEqual(rule_edits[0][2], "MEMORY.md")
+            self.assertIn("default to blocked", rule_edits[0][3])
+            self.assertIn("protected", rule_edits[0][3])
+
+            self.assertEqual(len(ml_edits), 1)
+            self.assertIn("low_vram", ml_edits[0][3])
+            self.assertIn("hidden_size", ml_edits[0][3])
+            self.assertIn(".detach()", ml_edits[0][3])
+            self.assertIn(".cpu()", ml_edits[0][3])
+            self.assertEqual(res["tools_per_human"], 3.0)
+
 
 if __name__ == "__main__":
     unittest.main()
