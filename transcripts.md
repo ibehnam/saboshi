@@ -34,14 +34,14 @@ Use the bundled scanner first — never burn context reading raw multi-megabyte 
 # Auto-discover local repo, subdirs, parent refs, and subagents; dump readable excerpts
 python3 scripts/triage.py \
   --repo /path/to/repo \
-  --dump /tmp/sabotest-audit
+  --dump /tmp/saboshi-audit
 
 # Include a remote host (e.g., a GPU workstation reachable over SSH) in the same pass
 python3 scripts/triage.py \
   --repo /path/to/repo \
   --remote my-gpu-box \
   --remote-match my-repo \
-  --dump /tmp/sabotest-audit
+  --dump /tmp/saboshi-audit
 ```
 
 Pass explicit `.jsonl` paths instead of `--repo` when auditing isolated sessions.

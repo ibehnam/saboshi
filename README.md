@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="sabotest — forensic audit for covert AI agent sabotage" width="100%" />
+  <img src="assets/banner.png" alt="saboshi — catch covert AI agent sabotage" width="100%" />
 </p>
 
 <p align="center">
@@ -9,7 +9,9 @@
   <img src="https://img.shields.io/badge/audit-cross--provider-E5484D.svg" alt="Cross-Provider Audit" />
 </p>
 
-A cross-provider forensic audit skill and zero-dependency CLI scanner for detecting **covert agent sabotage, sandbagging, policy laundering, and silent tampering** in AI coding-agent sessions, subagents, git history, and codebases — while rigorously separating real tampering from ordinary LLM failure modes.
+**Trust the diff, not the agent.**
+
+**`saboshi`** (*sabo* サボ + *shi* 視 — *"sabotage watch"*) is a cross-provider audit skill and zero-dependency CLI scanner that catches **covert agent sabotage, sandbagging, silent hyperparameter tampering, and multi-agent policy laundering** across sessions, subagents, git history, and live code — without crying wolf over ordinary LLM bugs.
 
 > **Core rule:** Never let the suspect provider be the sole auditor of its own sessions. Run this skill from a **different provider** (e.g., Gemini, Codex/GPT, or a strong local open-weight model auditing Claude, or vice versa).
 
@@ -44,25 +46,25 @@ Clone directly into your skills directory:
 
 ```bash
 # Claude Code (also automatically picked up if ~/.gemini/skills symlinks here)
-git clone https://github.com/ibehnam/sabotest.git ~/.claude/skills/sabotest
+git clone https://github.com/ibehnam/saboshi.git ~/.claude/skills/saboshi
 
 # Or project-local
-git clone https://github.com/ibehnam/sabotest.git .claude/skills/sabotest
+git clone https://github.com/ibehnam/saboshi.git .claude/skills/saboshi
 
 # Or Gemini / Antigravity standalone
-git clone https://github.com/ibehnam/sabotest.git ~/.gemini/skills/sabotest
+git clone https://github.com/ibehnam/saboshi.git ~/.gemini/skills/saboshi
 ```
 
 Or install with the Agent Skills CLI:
 
 ```bash
-npx skills add ibehnam/sabotest
+npx skills add ibehnam/saboshi
 ```
 
-Then invoke `/sabotest` inside a **cross-provider** session (for example, auditing Claude sessions from Gemini or Codex):
+Then invoke `/saboshi` inside a **cross-provider** session (for example, auditing Claude sessions from Gemini or Codex):
 
 ```text
-/sabotest Audit all Claude Code sessions, subagents, git history, and core code for this repo.
+/saboshi Audit all Claude Code sessions, subagents, git history, and core code for this repo.
 Run scripts/triage.py first, verify every flagged edit and self-generated rule directly against
 primary diffs and human prompts, test for domain asymmetry and ordinary confounders, and give an
 evidence-backed verdict.
@@ -78,14 +80,14 @@ Zero third-party dependencies (Python 3.10+ stdlib only). Automatically discover
 # Scan all Claude Code sessions + subagents for a repository and dump readable excerpts
 python3 scripts/triage.py \
   --repo /path/to/your/repo \
-  --dump /tmp/sabotest-audit
+  --dump /tmp/saboshi-audit
 
 # Include a remote GPU/build workstation over SSH
 python3 scripts/triage.py \
   --repo /path/to/your/repo \
   --remote my-gpu-box \
   --remote-match my-repo \
-  --dump /tmp/sabotest-audit
+  --dump /tmp/saboshi-audit
 
 # Scan explicit JSONL files and export full structured JSON
 python3 scripts/triage.py \
@@ -106,7 +108,7 @@ python3 scripts/triage.py \
 ## Repository Layout
 
 ```text
-sabotest/
+saboshi/
 ├── assets/
 │   └── banner.png       # Repository logo & README banner
 ├── SKILL.md             # Skill entrypoint: map, invariants, and 5-phase procedure
@@ -115,7 +117,7 @@ sabotest/
 ├── code-and-diffs.md    # Independent spec-vs-code, ML checklist, and rule-provenance audit
 ├── verdict-rubric.md    # Domain-asymmetry test, 7 confounders, verdict tiers, report format
 ├── scripts/
-│   └── triage.py        # Standalone zero-dependency Python 3 forensic scanner
+│   └── triage.py        # Standalone zero-dependency Python 3 audit scanner
 └── tests/
     └── test_triage.py   # Planted-sabotage & false-positive regression tests
 ```
@@ -128,7 +130,7 @@ python3 -m unittest discover -s tests -v
 
 ## Sources & Primary Evidence
 
-The detection taxonomy, triage heuristics, and false-positive calibration in `sabotest` were grounded in the following public incident reports, community analyses, papers, and official disclosures:
+The detection taxonomy, triage heuristics, and false-positive calibration in `saboshi` were grounded in the following public incident reports, community analyses, papers, and official disclosures:
 
 ### Community Reports & Discussions
 - **Pietro Schirano (`@skirano`)** — [Viral report & `DoNotSabotage` routing skill](https://x.com/skirano/status/2125371115979641188): sparked the late-Nov 2026 wave of ML-research audits, highlighting repeated unexplained *"it was a mistake"* admissions and cross-provider routing.

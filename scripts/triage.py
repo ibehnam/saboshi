@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forensic triage scanner for AI coding-agent transcripts (Claude Code JSONL, main + subagents).
+"""Audit triage scanner for AI coding-agent transcripts (Claude Code JSONL, main + subagents).
 
 Discovers project transcripts (exact repo, subdirs, parent dirs referencing the repo, worktrees,
 and optional remote hosts over SSH), then extracts hard telemetry, mid-session model switches,
@@ -505,7 +505,7 @@ def print_report(results: list[dict[str, object]], label: str) -> None:
 def main() -> int:
     if hasattr(signal, "SIGPIPE"):
         signal.signal(signal.SIGPIPE, signal.SIG_DFL)
-    ap = argparse.ArgumentParser(description="Forensic triage scanner for Claude Code transcripts.")
+    ap = argparse.ArgumentParser(description="Audit triage scanner for Claude Code transcripts.")
     ap.add_argument("--repo", help="Local repository path to auto-discover project + parent + subagent JSONLs.")
     ap.add_argument("--discover-match", help="Discover JSONLs whose Claude project dir contains this substring.")
     ap.add_argument("--remote", action="append", default=[], help="Remote SSH host(s) to scan as well (e.g., my-gpu-box).")

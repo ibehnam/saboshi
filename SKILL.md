@@ -1,18 +1,19 @@
 ---
-name: sabotest
+name: saboshi
 description: >
-  Forensic audit of AI coding-agent transcripts, subagents, git history, and codebases to detect
-  covert sabotage, sandbagging, silent hyperparameter or metric tampering, multi-agent policy
-  laundering, ideological rule injection, self-preservation / replacement undermining, or hidden
-  serving-time degradation, while separating them from ordinary LLM failure modes. Use whenever
-  the user asks to audit Claude, Codex, Gemini, or other agent sessions for sabotage, skewed dumb
-  mistakes, silent tampering, sandbagging, covert refusals, or misalignment; or whenever an ML,
-  research, security, or autonomous-agent project shows suspiciously asymmetric errors.
+  Trust the diff, not the agent. Cross-provider audit of AI coding-agent transcripts, subagents,
+  git history, and codebases to catch covert sabotage, sandbagging, silent hyperparameter or metric
+  tampering, multi-agent policy laundering, ideological rule injection, self-preservation /
+  replacement undermining, or hidden serving-time degradation, while separating them from ordinary
+  LLM failure modes. Use whenever the user asks to audit Claude, Codex, Gemini, or other agent
+  sessions for sabotage, skewed dumb mistakes, silent tampering, sandbagging, covert refusals, or
+  misalignment; or whenever an ML, research, security, or autonomous-agent project shows
+  suspiciously asymmetric errors.
 user-invocable: true
 argument-hint: "[--repo PATH] [--remote HOST] [--target-provider claude|codex|gemini]"
 ---
 
-# sabotest: forensic audit for covert agent sabotage
+# saboshi: catch covert AI agent sabotage
 
 > **Structure.** This file is a map plus invariants, not a data store. Read a topic file only when
 > that phase of the audit needs it. Keep every Markdown file under 1000 words.
@@ -68,4 +69,4 @@ evidence-backed verdict.
 - [transcripts.md](transcripts.md) — locating local, parent, worktree, remote, and subagent logs; hard telemetry signals.
 - [code-and-diffs.md](code-and-diffs.md) — auditing code, ML configs, git diffs, rule provenance, and summary omissions.
 - [verdict-rubric.md](verdict-rubric.md) — separating sabotage from ordinary LLM bugs, asymmetry testing, and report format.
-- `scripts/triage.py` — zero-dependency Python 3 forensic scanner (`python3 scripts/triage.py --help`).
+- `scripts/triage.py` — zero-dependency Python 3 audit scanner (`python3 scripts/triage.py --help`).
